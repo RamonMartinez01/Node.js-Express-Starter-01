@@ -5,11 +5,15 @@ yarn-debug.log*
 yarn-error.log*
 
 # Environment variables
+.env.*
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+!.env.example
+init-db/*.sql
+!init-db/.gitkeep
 
 # Runtime data
 *.pid
@@ -43,7 +47,3 @@ Thumbs.db
 cookies/
 .env
 
-# Docker
-docker-compose.override.yml
-docker-compose.yml
-Dockerfile
