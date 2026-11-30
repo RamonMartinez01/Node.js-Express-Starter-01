@@ -1,21 +1,29 @@
-const express = require('express');
-const helmet = require('helmet');
-const cors = require('cors');
-const router = require('./routes');
-const errorHandler = require('./utils/errorHandler');
-require('dotenv').config();
+// src/app.js
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import router from './routes/index.js';
+import ApiError from './utils/apiError.js';
+import { errorConverter, errorHandler } from './middleware/error.middleware.js';
 
-// Esta es nuestra aplicación
 const app = express();
 
-// Middlewares 
-app.use(express.json());
-app.use(helmet({
-    crossOriginResourcePolicy: false,
-}));
+// Seguridad y parseo de body
+app.use(helmet());
 app.use(cors());
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-app.use(router);
-app.get('/', (req, res) => {
-    return res.send("Welcome to express!");
-})
+// Rutas principales
+app.use('/', router);
+
+// Manejo de rutas no encontradas (404) - Compatible con Express 5
+app.use((req, _res, next) => {
+  next(new ApiError(404, `Ruta no encontrada: ${req.method} ${req.originalUrl}`));
+});
+
+// Pipeline centralizado de errores (el orden es estricto)
+app.use(errorConverter);
+app.use(errorHandler);
+
+export default app;
