@@ -1,166 +1,206 @@
-# 🛠️ Proyecto Base: Node.js + Express + Sequelize
- 
-Este es un proyecto de inicio rápido (starter) para crear una aplicación backend con **Node.js**, **Express** y **Sequelize** conectada a una base de datos **PostgreSQL**.
+# Proyecto Base: Node.js + Express 5 + Sequelize
 
-> Ideal si estás empezando a construir tus propios proyectos o necesitas una plantilla para crear una API desde cero.
+Plantilla backend moderna, *Docker-first* construida con **Node.js 24 LTS**, **ES Modules**, **Express 5**, **Sequelize** y **PostgreSQL**.
 
----
-
-## ¿Qué incluye este proyecto?
-
--  **Express.js** para crear rutas y manejar solicitudes HTTP.
--  **Sequelize** como ORM para trabajar con bases de datos fácilmente.
--  **PostgreSQL** como base de datos relacional.
--  **dotenv** para manejar configuraciones privadas (como contraseñas).
--  **Nodemon** para reiniciar el servidor automáticamente en desarrollo.
--  Estructura limpia, lista para escalar.
+Está diseñada para desarrolladores que ya manejan Docker y buscan una arquitectura limpia para iniciar proyectos backend reales en dos escenarios: **levantando una base de datos nueva** o **conectándose a un contenedor PostgreSQL ya existente** en su entorno local.
 
 ---
 
-## 📂 Estructura de Carpetas
+## Stack y Características Principales
 
-Node.js-Express-Starter-01/
+* **Runtime:** Node.js 24 LTS (`node:24-alpine`) con **ES Modules** (`"type": "module"`) y recarga nativa (`node --watch`, sin `nodemon`).
+* **Framework HTTP:** **Express 5** con propagación nativa de errores asíncronos, `helmet` y `cors`.
+* **Ecosistema Docker Dual:**
+  * `docker-compose.yml`: Levanta la API + PostgreSQL 16 nuevo (con soporte opcional para dumps SQL en `./init-db`).
+  * `docker-compose.external.yml`: Levanta únicamente la API y la conecta a una red Docker externa donde ya vive tu base de datos.
+* **Configuración *Fail-Fast*:** `src/config/env.js` valida las variables de entorno al arranque antes de iniciar el servidor.
+* **Conexión Resiliente:** `src/config/database.js` incluye lógica de reintentos (*retry logic*) al iniciar.
+* **Puente ESM + Sequelize CLI:** `.sequelizerc` y `src/config/config.cjs` permiten ejecutar migraciones sin conflictos con ES Modules.
+* **Pipeline Centralizado de Errores:** `ApiError` + `errorConverter` (traduce errores de Sequelize a `400`/`409`) + `errorHandler` (protege detalles internos en producción mediante `isOperational`).
+* **Ciclo de Vida Seguro:** Endpoint `GET /health` conectado al *healthcheck* de Docker y apagado limpio (*Graceful Shutdown* ante `SIGTERM`/`SIGINT`).
 
+---
+
+## Estructura del Proyecto
+
+```text
+/
+├── init-db/                      # Scripts .sql opcionales para inicializar una DB nueva
 ├── src/
-
-│    ├── routes/   # Aquí van tus rutas (endpoints)
-
-│    ├── utils/    # Herramientas útiles (manejadores de errores, conexión, etc.)
-
-│    ├── app.js    # Configuración principal de la app
-
-│    └── server.js # Punto de inicio del servidor
-
-│
-
-├── .env.example # Archivo de ejemplo para variables de entorno 
-
-├── .gitignore   # Ignora archivos como node_modules y .env
-
-├── package.json # Dependencias y scripts
-
+│   ├── config/
+│   │   ├── config.cjs            # Configuración CommonJS para Sequelize CLI
+│   │   ├── database.js           # Instancia de Sequelize y conexión con reintentos
+│   │   └── env.js                # Única fuente de verdad de variables de entorno
+│   ├── controllers/              # Controladores HTTP (req/res)
+│   ├── middleware/
+│   │   └── error.middleware.js   # Conversión y manejo global de errores
+│   ├── migrations/               # Migraciones de Sequelize (usar extensión .cjs)
+│   ├── models/                   # Modelos de Sequelize
+│   ├── routes/
+│   │   └── index.js              # Router principal + endpoint /health
+│   ├── services/                 # Lógica de negocio desacoplada de Express
+│   ├── utils/
+│   │   └── apiError.js           # Clase personalizada ApiError
+│   ├── app.js                    # Configuración de Express (sin .listen, listo para tests)
+│   └── server.js                 # Arranque de DB, servidor HTTP y Graceful Shutdown
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── .sequelizerc
+├── Dockerfile
+├── docker-compose.yml            # Modo 1: App + PostgreSQL nuevo
+├── docker-compose.external.yml   # Modo 2: Solo App conectada a DB existente
+└── package.json
+```
 
 ---
 
-## Cómo usar este proyecto como base para tus propios desarrollos
+## Prerrequisitos
 
-¿Quieres comenzar tu propio backend con esta misma estructura? Aquí te explico cómo hacerlo:
+* [Docker](https://docs.docker.com/get-docker/) y Docker Compose v2 (`docker compose`).
+* No necesitas instalar Node.js ni PostgreSQL localmente para correr el proyecto.
 
-### Opción A: Usar como plantilla (recomendado si quieres empezar desde cero)
+---
 
-#### 1. Ve al repositorio original en GitHub (este repositorio xD)
+## Inicio Rápido
 
-#### 2. Haz click en el botón verde "Use this template/Create a new repository" (Usar esta plantilla/crear nuevo repositorio)
+### 1. Crea tu propio repositorio (sin apuntar al starter original)
 
-Esto te permitirá crear una copia nueva del repositorio en tu cuenta, sin el historial de cambios (commits) del original. Ideal para empezar limpio.
+**Opción recomendada (GitHub Template):**
+1. Haz clic en el botón verde **"Use this template"** en la parte superior de este repositorio.
+2. Crea tu repositorio nuevo y clónalo en tu máquina.
 
-#### 3. Ponle un nuevo nombre a tu proyecto.
+**Opción manual (si prefieres clonar directamente):**
+```bash
+git clone [https://github.com/](https://github.com/)<TU_USUARIO>/Node.js-Express-Starter-01.git mi-nuevo-backend
+cd mi-nuevo-backend
 
-Por ejemplo: mi-api-rest, backend-tareas, o cualquier nombre que identifique tu aplicación.
+# Desvincula el historial y el remoto del starter original
+rm -rf .git
+git init -b main
+```
 
-#### 4. Clona tu nuevo repositorio a tu computadora:
+Verifica que el comando `git remote -v` en tu terminal no devuelva nada antes de vincular tu propio repositorio remoto (`git remote add origin <URL_DE_TU_REPO>`).
 
-Desde tu cuenta de GitHub en el repositorio copiado como template, copia el URL para clonarlo.
+### 2. Configura tus variables de entorno y nombres de contenedor
 
---- Depués de eso puedes pasar a la sección **Cómo comenzar** en este README
+1. Crea tu archivo `.env` a partir de la plantilla:
+   ```bash
+   cp .env.example .env
+   ```
+2. **Personaliza `container_name`:** Si planeas correr varios proyectos basados en este **starter** al mismo tiempo, actualiza el campo `container_name` en `docker-compose.yml` (o `docker-compose.external.yml`) para evitar colisiones de nombres en Docker.
 
-### Opción B: Fork (recomendado si quieres colaborar con este proyecto o mantenerlo sincronizado)
+---
 
-#### 1. Haz clic en el botón "Fork" en la esquina superior derecha del repositorio.
+## Modos de Ejecución
 
-#### 2. Esto crea una copia de este proyecto en tu cuenta, con el historial de cambios completo.
+### Modo 1: Base de datos propia (generada por defecto en este mismo proyecto)
 
-Esta copia mantiene todo el historial de cambios (commits, ramas, issues si decides traerlos, etc.).
+Usa este modo si quieres que tu proyecto levante y gestione su propia instancia de PostgreSQL.
 
-Pero esta copia sólo está en la nube, no en tu computadora aún. Necesitas clonarlo desde tu cuenta para trabajar en ese Fork.
+1. Verifica en tu `.env` que `DB_HOST=db` (coincide con el servicio `db` en `docker-compose.yml`), define tu `PORT` (por defecto `8080`) y deja `DATABASE_URL` comentada.
+2. *(Opcional)* Si tienes un respaldo de base de datos  (`.sql` inicial), colócalo dentro de la carpeta `./init-db/`. PostgreSQL lo ejecutará automáticamente la primera vez que se cree el volumen.
+3. Construye y levanta el entorno:
+   ```bash
+   docker compose up -d --build
+   ```
+4. Revisa los logs de arranque:
+   ```bash
+   docker compose logs -f app
+   ```
+   Deberías ver:
+   ```text
+   ✅ Conexión a PostgreSQL establecida correctamente.
+   🚀 Servidor corriendo en http://localhost:8080 [development]
+   ```
 
-#### 3. Clona el Fork a tu computadora. 
+---
 
-Desde tu cuenta de GitHub en el repositorio "Forkeado", copia el URL para clonarlo. 
+### Modo 2: Conectar a una base de datos existente en Docker
 
----Después de eso puedes continuar en la sección **Cómo comenzar** (justo enseguida, abajo)
+Usa este modo si ya tienes un contenedor PostgreSQL corriendo en tu entorno Docker y no deseas duplicarlo.
 
+1. Averigua el nombre de la red donde vive tu contenedor de PostgreSQL existente:
+   ```bash
+   docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' <nombre_contenedor_postgres>
+   ```
+2. Configura tu archivo `.env`:
+   * `DB_HOST`: El **nombre del contenedor** (o servicio) de tu PostgreSQL existente.
+   * `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_PORT`: Las credenciales de esa base de datos.
+   * `EXTERNAL_NETWORK_NAME`: El nombre de la red obtenida en el paso 1.
+3. Levanta únicamente la aplicación usando el archivo externo:
+   ```bash
+   docker compose -f docker-compose.external.yml up -d --build
+   ```
 
-## Cómo comenzar
+---
 
-### 1. Clona el repositorio
+## Verificación de Salud y Errores
 
-#### Tanto si copiaste este repositorio como Template, como si lo hiciste con un Fork, el paso siguiente es clonarlo a tu entorno local. 
+Reemplaza el valor `8080` en los siguientes ejemplos por el valor del `PORT` definido en tu `.env`.
 
----En tu editor de Código (i.e. Visual Studio Code, o el que estés usando), ubícate en la carpeta en la que quieras clonar tu proyecto backend.
+### 1. Endpoint de salud (`/health`)
+```bash
+curl -i http://localhost:8080/health
+```
+Respuesta esperada (`200 OK`):
+```json
+{
+  "status": "ok",
+  "database": "connected",
+  "uptime": 15,
+  "timestamp": "2026-12-01T04:19:55.182Z"
+}
+```
 
----Enseguida en tu terminal clonas el proyecto con ```git clone``` seguido de la URL que copiaste, ya sea del Fork o del Template
+### 2. Prueba del pipeline de errores (`404`)
+```bash
+curl -i http://localhost:8080/ruta-que-no-existe
+```
+Respuesta esperada (`404 Not Found`):
+```json
+{
+  "status": "fail",
+  "statusCode": 404,
+  "message": "Ruta no encontrada: GET /ruta-que-no-existe",
+  "stack": "..."
+}
+```
+*(El campo `stack` solo se incluye cuando `NODE_ENV=development`.)*
 
-```git clone https://github.com/tu-usuario/Node.js-Express-Starter-01```
+---
 
----una vez clonado entra a la carpeta raíz del proyecto
+## Base de Datos, Modelos y Migraciones (Sequelize CLI)
 
-```cd Node.js-Express-Starter-01```
+### Regla 1: Ejecuta siempre desde el contenedor
+Como la base de datos vive dentro de la red de Docker, ejecuta los comandos de Sequelize dentro del contenedor de la aplicación *(si renombraste el servicio `app` en tu Compose, sustitúyelo por tu nombre)*:
 
-### 2. Instala las dependencias
+```bash
+# Ver estado de migraciones (Modo 1)
+docker compose exec app npm run db:migrate:status
 
-  ```npm install```
+# Ejecutar migraciones pendientes (Modo 1)
+docker compose exec app npm run db:migrate
 
-  Esto creará la carpeta node-modules y un archivo package-lock.json
+# Revertir la última migración (Modo 1)
+docker compose exec app npm run db:migrate:undo
 
-### 3. Configura tus variables de entorno
+# En Modo 2, agrega la bandera -f:
+docker compose -f docker-compose.external.yml exec app npm run db:migrate:status
+```
 
----Copia el contenido del archivo de ejemplo **.env.example** y pégalo en un nuevo archivo **.env** (puedes usar este comando):
- 
-  ```cp .env.example .env```
+### Regla 2: Extensión `.cjs` en archivos de migración
+Debido a que el proyecto usa ES Modules (`"type": "module"`), `sequelize-cli` requiere que las migraciones usen la extensión `.cjs`. Cuando generes una migración nueva:
 
----Asegúrate de que tu base de datos esté creada y corriendo en PostgreSQL (-No necesitas hacer nada con la base de datos por ahora, solo crearla).
-
----Abre el archivo .env y reemplaza <nombre_db> por el nombre real de tu base de datos:
-
-    ```DATABASE_URL=postgres://postgres:tu_contraseña@127.0.0.1:5432/nombre_real_de_tu_db```
-
-### 4. Ejecuta el proyecto
----En desarrollo (con reinicios automáticos):
-
-  ```npm run dev```
-
----En producción:
-
-  ```npm start```
-  
-Esto quiere decir que mientras estés trabajando en tu computadora (modo desarrollo), 
-puedes utilizar ```npm run dev```.
-Este comando ejecuta el servidor usando Nodemon, que reinicia automáticamente tu aplicación cada vez que guardas un cambio en el código. Muy útil mientras estás programando.
-
-Cuando tengas tu proyecto backend listo y quieras desplegarlo en la nube (por ejemplo en Render, Railway, AWS, GCP, Azure, Fl0, DigitalOcean etc.), deberás asegurarte de que el comando configurado para iniciar la aplicación sea: ```npm start```.
-
-Este comando ejecuta el servidor sin reinicios automáticos, como se espera en entornos de producción.
-
-En plataformas como Render o Railway, normalmente puedes configurar el comando de inicio (start command), y ahí deberás escribir ```npm start```.
-
----Tras ejecutarlo verás algo como:
-
-```DB connected```
-
-```Server running on port 8080```
-
-
-### ¿Y ahora qué?
-
-A partir de aquí puedes:
-
-* Crear una carpeta **models** en **src**, y crear tus modelos ahí.
-* Agregar rutas nuevas dentro de ```src/routes/index.js```.
-* Organizar tus controladores en una carpeta ```controllers``` dentro de **src**.
-* Usar las herramientas incluídas (catchError.js, errorHandler.js) para mejorar el manejo de errores en tus controladores.
-
-
-## ¿Por qué usar esta plantilla?
-
-Porque te ahorra tiempo configurando lo básico y te permite enfocarte en desarrollar tu API sin preocuparte por la estructura inicial.
-Ideal para prácticas, proyectos personales o incluso pruebas técnicas.
+```
+docker compose exec app npx sequelize-cli migration:generate --name add-example
+```
 
 ## ¿Tienes dudas?
 
 No dudes en abrir un Issue en este repositorio, agregarme como colaborador a tu nuevo repositorio, 
 
-O contactarme por correo ```beehiverm@gmail.com```.
+O contactarme por correo ```martinezcjr1@gmail.com```.
 
 Este README es solo para ayudarte a poner en marcha tu aplicación backend, pero si quieres llevar a término una API robusta con operaciones CRUD, puedes contacatrme.
 
