@@ -91,11 +91,11 @@ Desde tu cuenta de GitHub en el repositorio "Forkeado", copia el URL para clonar
 
 ---Enseguida en tu terminal clonas el proyecto con ```git clone``` seguido de la URL que copiaste, ya sea del Fork o del Template
 
-```git clone https://github.com/tu-usuario/Node-api-ejemplo-01.git```
+```git clone https://github.com/tu-usuario/Node.js-Express-Starter-01```
 
 ---una vez clonado entra a la carpeta raíz del proyecto
 
-```cd Node-api-ejemplo-01```
+```cd Node.js-Express-Starter-01```
 
 ### 2. Instala las dependencias
 
