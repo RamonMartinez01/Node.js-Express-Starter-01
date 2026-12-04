@@ -88,6 +88,63 @@ Verifica que el comando `git remote -v` en tu terminal no devuelva nada antes de
    ```bash
    cp .env.example .env
    ```
+   Esto creará un archivo `.env` en la carpeta raíz:
+   ```
+   /ROOT
+   ├── init-db/
+   ├── src/
+   │   ├── config/
+   │   ├── controllers/         
+   │   ├── middleware/
+   │   ├── migrations/     
+   │   ├── models/                
+   │   ├── routes/
+   │   ├── services/           
+   │   ├── utils/
+   │   ├── app.js               
+   │   └── server.js        
+   ├── .dockerignore
+   ├── .env                 # <-- Este archivo
+   ├── .env.example
+   ├── .gitignore
+   ├── .sequelizerc
+   ├── Dockerfile
+   ├── docker-compose.yml    # Modo 1: App + PostgreSQL nuevo
+   ├── docker-compose.external.yml   # Modo 2: Solo App conectada a DB existente
+   └── package.json
+   ```
+Que contiene las variables de entorno. Debe lucir así: 
+```
+# ==========================================
+# Server Configuration
+# ==========================================
+NODE_ENV=development
+PORT=8091
+
+# ==========================================
+# Database Configuration
+# ==========================================
+# Opción A: URL completa (prioritaria si se define; útil en producción/cloud)
+# DATABASE_URL=postgres://postgres:postgres@db:5432/node_starter_db
+
+# Opción B: Variables individuales (recomendado para Docker local)
+# En Docker (Modo 1 - DB nueva): usa DB_HOST=db
+# En Docker (Modo 2 - DB existente): usa el nombre del contenedor Postgres existente
+DB_DIALECT=postgres
+DB_HOST=db
+DB_PORT=5432
+DB_NAME=starter_db_01
+DB_USER=postgres
+DB_PASSWORD=root
+DB_SSL=false
+
+# ==========================================
+# Docker External Mode (Solo para docker-compose.external.yml)
+# ==========================================
+# Nombre de la red Docker donde ya vive tu base de datos existente (Modo 2 de este README)
+EXTERNAL_NETWORK_NAME=my-existing-network
+```
+
 2. **Personaliza `container_name`:** Si planeas correr varios proyectos basados en este **starter** al mismo tiempo, actualiza el campo `container_name` en `docker-compose.yml` (o `docker-compose.external.yml`) para evitar colisiones de nombres en Docker.
 
 ---
